@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaos Mesh · Alertas em tempo real</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1f24; --muted:#6a737d; --line:#d8dee4;
+          --info:#2563eb; --warn:#b45309; --critical:#b91c1c; --chat:#374151; --system:#6b7280; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1318; --card:#171c22; --fg:#e6e9ed; --muted:#8b949e; --line:#2b333b;
+            --info:#60a5fa; --warn:#fbbf24; --critical:#f87171; --chat:#cbd5e1; --system:#8b949e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:900px; margin:0 auto; padding:16px; display:grid; gap:12px; grid-template-columns: 1fr 220px; }
+  header { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  .badge { padding:2px 10px; border-radius:999px; font-size:13px; border:1px solid var(--line); }
+  .badge.on { color:#16a34a; border-color:#16a34a; } .badge.off { color:var(--critical); border-color:var(--critical); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; }
+  #log { height:420px; overflow-y:auto; list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  #log li { border-left:4px solid var(--line); padding:4px 8px; word-break:break-word; }
+  #log li.info { border-color:var(--info); } #log li.warn { border-color:var(--warn); }
+  #log li.critical { border-color:var(--critical); background:color-mix(in srgb, var(--critical) 10%, transparent); }
+  #log li.chat { border-color:var(--chat); } #log li.system { border-color:var(--system); color:var(--muted); }
+  #log li.error { border-color:var(--critical); color:var(--critical); }
+  .meta { font-size:12px; color:var(--muted); }
+  form { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  input, select, button { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); }
+  input[type=text] { flex:1; min-width:140px; } button { cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  aside h2 { font-size:14px; margin:0 0 8px; } #who { list-style:none; margin:0; padding:0; font-size:14px; }
+  #who li.me { font-weight:600; }
+  @media (max-width:700px) { main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Chaos Mesh · alertas em tempo real</h1>
+    <span id="status" class="badge off">desconectado</span>
+  </header>
+
+  <section class="card">
+    <ul id="log" aria-live="polite"></ul>
+    <form id="chatForm">
+      <input id="chatText" type="text" maxlength="500" placeholder="Mensagem para todos" autocomplete="off">
+      <button id="chatBtn" disabled>Enviar</button>
+    </form>
+    <form id="alertForm">
+      <select id="alertLevel"><option value="info">info</option><option value="warn">warn</option><option value="critical">critical</option></select>
+      <input id="alertText" type="text" maxlength="500" placeholder="Disparar alerta para todos" autocomplete="off">
+      <button id="alertBtn" disabled>Alertar</button>
+    </form>
+  </section>
+
+  <aside class="card">
+    <h2>Online (<span id="count">0</span>)</h2>
+    <ul id="who"></ul>
+    <form id="nameForm">
+      <input id="nameText" type="text" maxlength="24" placeholder="Seu apelido" autocomplete="off">
+      <button id="nameBtn" disabled>OK</button>
+    </form>
+  </aside>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id)
+  let ws = null, myId = null, retry = 0, retryTimer = null
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws'
+    ws = new WebSocket(`${proto}://${location.host}/ws`)
+
+    ws.onopen = () => { retry = 0; setStatus(true); addLine('system', 'Conectado ao servidor') }
+    ws.onclose = () => {
+      setStatus(false)
+      const wait = Math.min(1000 * 2 ** retry++, 15000)   // backoff exponencial até 15 s
+      addLine('system', `Conexão encerrada. Nova tentativa em ${Math.round(wait / 1000)} s`)
+      clearTimeout(retryTimer); retryTimer = setTimeout(connect, wait)
+    }
+    ws.onerror = () => {}   // o onclose cuida da reconexão
+    ws.onmessage = (ev) => {
+      let m
+      try { m = JSON.parse(ev.data) } catch { return }
+      switch (m.type) {
+        case 'welcome': myId = m.id; renderPresence(m.online); break
+        case 'chat':    addLine('chat', m.text, `${m.from}${m.fromId === myId ? ' (você)' : ''}`, m.ts); break
+        case 'alert':   addLine(m.level, m.text, `alerta · ${m.source}`, m.ts); break
+        case 'system':  addLine('system', m.text, '', m.ts); renderPresence(m.online); break
+        case 'error':   addLine('error', m.text, 'erro', m.ts); break
+      }
+    }
+  }
+
+  function setStatus(on) {
+    const el = $('status'); el.textContent = on ? 'conectado' : 'desconectado'; el.className = 'badge ' + (on ? 'on' : 'off')
+    for (const id of ['chatBtn', 'alertBtn', 'nameBtn']) $(id).disabled = !on
+  }
+
+  // textContent (nunca innerHTML): mensagens de outros clientes não executam HTML/JS.
+  function addLine(kind, text, who = '', ts = Date.now()) {
+    const li = document.createElement('li'); li.className = kind
+    const meta = document.createElement('div'); meta.className = 'meta'
+    meta.textContent = `${new Date(ts).toLocaleTimeString()}${who ? ' · ' + who : ''}`
+    const body = document.createElement('div'); body.textContent = text
+    li.append(meta, body)
+    const log = $('log'); log.append(li)
+    while (log.children.length > 200) log.firstChild.remove()
+    log.scrollTop = log.scrollHeight
+  }
+
+  function renderPresence(list = []) {
+    $('count').textContent = list.length
+    const ul = $('who'); ul.replaceChildren()
+    for (const p of list) { const li = document.createElement('li'); li.textContent = p.name; if (p.id === myId) li.className = 'me'; ul.append(li) }
+  }
+
+  function sendJson(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)) }
+
+  $('chatForm').onsubmit = (e) => { e.preventDefault(); const t = $('chatText').value.trim(); if (t) sendJson({ type: 'chat', text: t }); $('chatText').value = '' }
+  $('alertForm').onsubmit = (e) => { e.preventDefault(); const t = $('alertText').value.trim(); if (t) sendJson({ type: 'alert', level: $('alertLevel').value, text: t }); $('alertText').value = '' }
+  $('nameForm').onsubmit = (e) => { e.preventDefault(); const t = $('nameText').value.trim(); if (t) sendJson({ type: 'hello', name: t }); $('nameText').value = '' }
+
+  connect()
+</script>
+</body>
+</html>

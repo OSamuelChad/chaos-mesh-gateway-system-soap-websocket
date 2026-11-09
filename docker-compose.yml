@@ -1,0 +1,91 @@
+name: chaos-mesh-gateway
+
+services:
+  service-payment:
+    build: ./service-payment
+    environment:
+      PORT: "8081"
+    expose:
+      - "8081"
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+  service-resilience:
+    build: ./service-resilience
+    environment:
+      PORT: "8082"
+      PAYMENT_URL: http://service-payment:8081
+    expose:
+      - "8082"
+    depends_on:
+      service-payment:
+        condition: service_healthy
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      PORT: "8080"
+      PAYMENT_URL: http://service-payment:8081
+      RESILIENCE_URL: http://service-resilience:8082
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+      # Opcional: defina no .env ou no shell. Sem valor, o gateway gera um segredo aleatório.
+      JWT_SECRET: ${JWT_SECRET:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
+    ports:
+      - "8080:8080"
+    depends_on:
+      service-payment:
+        condition: service_healthy
+      service-resilience:
+        condition: service_healthy
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+  web-client:
+    build: ./web-client
+    ports:
+      - "3000:3000"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+  service-soap:
+    build: ./service-soap
+    environment:
+      PORT: "8083"
+    ports:
+      - "8083:8083"   # exposto ao host para o SoapUI e o cliente Python
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+  service-realtime:
+    build: ./service-realtime
+    environment:
+      PORT: "8090"
+      GATEWAY_URL: http://api-gateway:8080
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
+      # Habilita POST /broadcast (cabeçalho X-Broadcast-Token). Troque fora da demonstração.
+      BROADCAST_TOKEN: ${BROADCAST_TOKEN:-demo-token}
+    ports:
+      - "8090:8090"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+networks:
+  mesh-network:
+    driver: bridge
