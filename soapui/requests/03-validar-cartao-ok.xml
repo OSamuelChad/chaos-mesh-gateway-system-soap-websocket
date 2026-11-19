@@ -1,6 +1,8 @@
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
    <soapenv:Header/>
    <soapenv:Body>
-x
+      <acq:ValidarCartaoRequest>
+         <acq:numero>4539 1488 0343 6467</acq:numero>
+      </acq:ValidarCartaoRequest>
    </soapenv:Body>
 </soapenv:Envelope>

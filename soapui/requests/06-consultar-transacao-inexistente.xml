@@ -1,6 +1,8 @@
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
    <soapenv:Header/>
    <soapenv:Body>
-x
+      <acq:ConsultarTransacaoRequest>
+         <acq:idTransacao>txn_9999</acq:idTransacao>
+      </acq:ConsultarTransacaoRequest>
    </soapenv:Body>
 </soapenv:Envelope>

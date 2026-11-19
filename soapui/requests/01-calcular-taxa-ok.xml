@@ -1,6 +1,10 @@
 <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
    <soapenv:Header/>
    <soapenv:Body>
-x
+      <acq:CalcularTaxaRequest>
+         <acq:valor>1000.00</acq:valor>
+         <acq:moeda>BRL</acq:moeda>
+         <acq:parcelas>3</acq:parcelas>
+      </acq:CalcularTaxaRequest>
    </soapenv:Body>
 </soapenv:Envelope>
