@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--Contrato do serviço SOAP "Operadora de Cartões" (SOAP 1.1, document/literal).
+  O placeholder http://localhost:8083/acquirer é trocado pelo servidor na hora de servir o WSDL.--><wsdl:definitions name="AcquirerService" targetNamespace="http://chaosmesh.ifrn.edu.br/acquirer" xmlns:tns="http://chaosmesh.ifrn.edu.br/acquirer" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+  <wsdl:types>
+    <xsd:schema targetNamespace="http://chaosmesh.ifrn.edu.br/acquirer" elementFormDefault="qualified">
+      <!--Operação 1: CalcularTaxa-->
+      <xsd:element name="CalcularTaxaRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="valor" type="xsd:decimal"/>
+            <xsd:element name="moeda" type="xsd:string"/>
+            <xsd:element name="parcelas" type="xsd:int"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="CalcularTaxaResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="taxaPercentual" type="xsd:decimal"/>
+            <xsd:element name="taxa" type="xsd:decimal"/>
+            <xsd:element name="total" type="xsd:decimal"/>
+            <xsd:element name="valorParcela" type="xsd:decimal"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <!--Operação 2: ValidarCartao-->
+      <xsd:element name="ValidarCartaoRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="numero" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ValidarCartaoResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="valido" type="xsd:boolean"/>
+            <xsd:element name="bandeira" type="xsd:string"/>
+            <xsd:element name="mascara" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <!--Operação 3: ConsultarTransacao-->
+      <xsd:element name="ConsultarTransacaoRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="idTransacao" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ConsultarTransacaoResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="idTransacao" type="xsd:string"/>
+            <xsd:element name="status" type="xsd:string"/>
+            <xsd:element name="valor" type="xsd:decimal"/>
+            <xsd:element name="moeda" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <!--Detalhe estruturado dos SOAP Faults-->
+      <xsd:element name="ErroServico">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="codigo" type="xsd:string"/>
+            <xsd:element name="mensagem" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+  <wsdl:message name="CalcularTaxaIn">
+    <wsdl:part name="parameters" element="tns:CalcularTaxaRequest"/>
+  </wsdl:message>
+  <wsdl:message name="CalcularTaxaOut">
+    <wsdl:part name="parameters" element="tns:CalcularTaxaResponse"/>
+  </wsdl:message>
+  <wsdl:message name="ValidarCartaoIn">
+    <wsdl:part name="parameters" element="tns:ValidarCartaoRequest"/>
+  </wsdl:message>
+  <wsdl:message name="ValidarCartaoOut">
+    <wsdl:part name="parameters" element="tns:ValidarCartaoResponse"/>
+  </wsdl:message>
+  <wsdl:message name="ConsultarTransacaoIn">
+    <wsdl:part name="parameters" element="tns:ConsultarTransacaoRequest"/>
+  </wsdl:message>
+  <wsdl:message name="ConsultarTransacaoOut">
+    <wsdl:part name="parameters" element="tns:ConsultarTransacaoResponse"/>
+  </wsdl:message>
+  <wsdl:message name="ErroServicoFault">
+    <wsdl:part name="detail" element="tns:ErroServico"/>
+  </wsdl:message>
+  <wsdl:portType name="AcquirerPortType">
+    <wsdl:operation name="CalcularTaxa">
+      <wsdl:documentation>Calcula a taxa da operadora para um valor e número de parcelas (1 a 12).</wsdl:documentation>
+      <wsdl:input message="tns:CalcularTaxaIn"/>
+      <wsdl:output message="tns:CalcularTaxaOut"/>
+      <wsdl:fault name="ErroServico" message="tns:ErroServicoFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="ValidarCartao">
+      <wsdl:documentation>Valida o número de um cartão (formato + algoritmo de Luhn) e identifica a bandeira.</wsdl:documentation>
+      <wsdl:input message="tns:ValidarCartaoIn"/>
+      <wsdl:output message="tns:ValidarCartaoOut"/>
+      <wsdl:fault name="ErroServico" message="tns:ErroServicoFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarTransacao">
+      <wsdl:documentation>Consulta uma transação simulada em memória (txn_0001, txn_0002, txn_0003).</wsdl:documentation>
+      <wsdl:input message="tns:ConsultarTransacaoIn"/>
+      <wsdl:output message="tns:ConsultarTransacaoOut"/>
+      <wsdl:fault name="ErroServico" message="tns:ErroServicoFault"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="AcquirerBinding" type="tns:AcquirerPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="CalcularTaxa">
+      <soap:operation soapAction="http://chaosmesh.ifrn.edu.br/acquirer/CalcularTaxa"/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="ErroServico">
+        <soap:fault name="ErroServico" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="ValidarCartao">
+      <soap:operation soapAction="http://chaosmesh.ifrn.edu.br/acquirer/ValidarCartao"/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="ErroServico">
+        <soap:fault name="ErroServico" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarTransacao">
+      <soap:operation soapAction="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="ErroServico">
+        <soap:fault name="ErroServico" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="AcquirerService">
+    <wsdl:port name="AcquirerPort" binding="tns:AcquirerBinding">
+      <soap:address location="http://localhost:8083/acquirer"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<con:soapui-project id="ad923597-b255-4e4b-8919-8917e9760929" activeEnvironment="Default" name="acquirer?wsdl" soapui-version="5.10.0" xmlns:con="http://eviware.com/soapui/config"><con:settings/><con:interface xsi:type="con:WsdlInterface" id="72f8b815-71ad-4723-b991-3a9ee722cee9" wsaVersion="NONE" name="AcquirerBinding" type="wsdl" bindingName="{http://chaosmesh.ifrn.edu.br/acquirer}AcquirerBinding" soapVersion="1_1" anonymous="optional" definition="http://localhost:8083/acquirer?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:settings/><con:definitionCache type="TEXT" rootPart="http://localhost:8083/acquirer?wsdl"><con:part><con:url>http://localhost:8083/acquirer?wsdl</con:url><con:content><![CDATA[<!--Contrato do serviço SOAP "Operadora de Cartões" (SOAP 1.1, document/literal).
+  O placeholder http://localhost:8083/acquirer é trocado pelo servidor na hora de servir o WSDL.-->
+<wsdl:definitions name="AcquirerService" targetNamespace="http://chaosmesh.ifrn.edu.br/acquirer" xmlns:tns="http://chaosmesh.ifrn.edu.br/acquirer" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+  <wsdl:types>
+    <xsd:schema targetNamespace="http://chaosmesh.ifrn.edu.br/acquirer" elementFormDefault="qualified">
+      <!--Operação 1: CalcularTaxa-->
+      <xsd:element name="CalcularTaxaRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="valor" type="xsd:decimal"/>
+            <xsd:element name="moeda" type="xsd:string"/>
+            <xsd:element name="parcelas" type="xsd:int"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="CalcularTaxaResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="taxaPercentual" type="xsd:decimal"/>
+            <xsd:element name="taxa" type="xsd:decimal"/>
+            <xsd:element name="total" type="xsd:decimal"/>
+            <xsd:element name="valorParcela" type="xsd:decimal"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <!--Operação 2: ValidarCartao-->
+      <xsd:element name="ValidarCartaoRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="numero" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ValidarCartaoResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="valido" type="xsd:boolean"/>
+            <xsd:element name="bandeira" type="xsd:string"/>
+            <xsd:element name="mascara" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <!--Operação 3: ConsultarTransacao-->
+      <xsd:element name="ConsultarTransacaoRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="idTransacao" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ConsultarTransacaoResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="idTransacao" type="xsd:string"/>
+            <xsd:element name="status" type="xsd:string"/>
+            <xsd:element name="valor" type="xsd:decimal"/>
+            <xsd:element name="moeda" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <!--Detalhe estruturado dos SOAP Faults-->
+      <xsd:element name="ErroServico">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="codigo" type="xsd:string"/>
+            <xsd:element name="mensagem" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+  <wsdl:message name="CalcularTaxaIn">
+    <wsdl:part name="parameters" element="tns:CalcularTaxaRequest"/>
+  </wsdl:message>
+  <wsdl:message name="CalcularTaxaOut">
+    <wsdl:part name="parameters" element="tns:CalcularTaxaResponse"/>
+  </wsdl:message>
+  <wsdl:message name="ValidarCartaoIn">
+    <wsdl:part name="parameters" element="tns:ValidarCartaoRequest"/>
+  </wsdl:message>
+  <wsdl:message name="ValidarCartaoOut">
+    <wsdl:part name="parameters" element="tns:ValidarCartaoResponse"/>
+  </wsdl:message>
+  <wsdl:message name="ConsultarTransacaoIn">
+    <wsdl:part name="parameters" element="tns:ConsultarTransacaoRequest"/>
+  </wsdl:message>
+  <wsdl:message name="ConsultarTransacaoOut">
+    <wsdl:part name="parameters" element="tns:ConsultarTransacaoResponse"/>
+  </wsdl:message>
+  <wsdl:message name="ErroServicoFault">
+    <wsdl:part name="detail" element="tns:ErroServico"/>
+  </wsdl:message>
+  <wsdl:portType name="AcquirerPortType">
+    <wsdl:operation name="CalcularTaxa">
+      <wsdl:documentation>Calcula a taxa da operadora para um valor e número de parcelas (1 a 12).</wsdl:documentation>
+      <wsdl:input message="tns:CalcularTaxaIn"/>
+      <wsdl:output message="tns:CalcularTaxaOut"/>
+      <wsdl:fault name="ErroServico" message="tns:ErroServicoFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="ValidarCartao">
+      <wsdl:documentation>Valida o número de um cartão (formato + algoritmo de Luhn) e identifica a bandeira.</wsdl:documentation>
+      <wsdl:input message="tns:ValidarCartaoIn"/>
+      <wsdl:output message="tns:ValidarCartaoOut"/>
+      <wsdl:fault name="ErroServico" message="tns:ErroServicoFault"/>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarTransacao">
+      <wsdl:documentation>Consulta uma transação simulada em memória (txn_0001, txn_0002, txn_0003).</wsdl:documentation>
+      <wsdl:input message="tns:ConsultarTransacaoIn"/>
+      <wsdl:output message="tns:ConsultarTransacaoOut"/>
+      <wsdl:fault name="ErroServico" message="tns:ErroServicoFault"/>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="AcquirerBinding" type="tns:AcquirerPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="CalcularTaxa">
+      <soap:operation soapAction="http://chaosmesh.ifrn.edu.br/acquirer/CalcularTaxa"/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="ErroServico">
+        <soap:fault name="ErroServico" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="ValidarCartao">
+      <soap:operation soapAction="http://chaosmesh.ifrn.edu.br/acquirer/ValidarCartao"/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="ErroServico">
+        <soap:fault name="ErroServico" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="ConsultarTransacao">
+      <soap:operation soapAction="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/>
+      <wsdl:input>
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output>
+        <soap:body use="literal"/>
+      </wsdl:output>
+      <wsdl:fault name="ErroServico">
+        <soap:fault name="ErroServico" use="literal"/>
+      </wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="AcquirerService">
+    <wsdl:port name="AcquirerPort" binding="tns:AcquirerBinding">
+      <soap:address location="http://localhost:8083/acquirer"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>]]></con:content><con:type>http://schemas.xmlsoap.org/wsdl/</con:type></con:part></con:definitionCache><con:endpoints><con:endpoint>http://localhost:8083/acquirer</con:endpoint></con:endpoints><con:operation id="75b97da9-d053-42d7-a81f-b316f62b6558" isOneWay="false" action="http://chaosmesh.ifrn.edu.br/acquirer/CalcularTaxa" name="CalcularTaxa" bindingOperationName="CalcularTaxa" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="aba3ea6f-4f3f-469b-8101-eef1e632f331" name="01-calcular-taxa-ok"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:CalcularTaxaRequest>
+         <acq:valor>1000</acq:valor>
+         <acq:moeda>BRL</acq:moeda>
+         <acq:parcelas>3</acq:parcelas>
+      </acq:CalcularTaxaRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/CalcularTaxa"/><con:wsrmConfig version="1.2"/></con:call><con:call id="40c9f8cd-ded1-4b1c-95ad-b4571e24ed5a" name="02-calcular-taxa-invalida"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:CalcularTaxaRequest>
+         <acq:valor>1000</acq:valor>
+         <acq:moeda>BRL</acq:moeda>
+         <acq:parcelas>99</acq:parcelas>
+      </acq:CalcularTaxaRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/CalcularTaxa"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="6bfd0acd-15a0-4e3d-ba9e-d8d55e332f6b" isOneWay="false" action="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao" name="ConsultarTransacao" bindingOperationName="ConsultarTransacao" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="132558ef-b25f-4707-b281-f69e509de4d6" name="05-consultar-transacao-ok"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ConsultarTransacaoRequest>
+         <acq:idTransacao>txn_0001</acq:idTransacao>
+      </acq:ConsultarTransacaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/><con:wsrmConfig version="1.2"/></con:call><con:call id="9b599fd5-988d-48b9-9bfa-ae33607f47ce" name="06-consultar-transacao-inexistente"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ConsultarTransacaoRequest>
+         <acq:idTransacao>txn_9999</acq:idTransacao>
+      </acq:ConsultarTransacaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/><con:wsrmConfig version="1.2"/></con:call><con:call id="c83c77ab-b52e-478c-9c4b-89069e7453df" name="07-consultar-transacao-falha-servidor"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ConsultarTransacaoRequest>
+         <acq:idTransacao>txn_erro</acq:idTransacao>
+      </acq:ConsultarTransacaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/><con:wsrmConfig version="1.2"/></con:call></con:operation><con:operation id="f9db3dfc-4df8-425a-b26d-e698786f64c1" isOneWay="false" action="http://chaosmesh.ifrn.edu.br/acquirer/ValidarCartao" name="ValidarCartao" bindingOperationName="ValidarCartao" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional"><con:settings/><con:call id="22df794a-ea14-4bc5-92e5-ef8491d25add" name="03-validar-cartao-ok"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ValidarCartaoRequest>
+         <acq:numero>4539 1488 0343 6467</acq:numero>
+      </acq:ValidarCartaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ValidarCartao"/><con:wsrmConfig version="1.2"/></con:call><con:call id="33f6bb60-0cb7-48f4-926c-d7ff3c81f386" name="04-validar-cartao-invalido"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ValidarCartaoRequest>
+         <acq:numero>123</acq:numero>
+      </acq:ValidarCartaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ValidarCartao"/><con:wsrmConfig version="1.2"/></con:call></con:operation></con:interface><con:testSuite id="6bd034ef-d223-4fb6-a339-653c4622a5f1" name="Testes Operadora"><con:settings/><con:runType>SEQUENTIAL</con:runType><con:testCase id="f2964453-0bbd-4ff6-882f-dcdcf75555f4" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="Casos 01 a 07" searchProperties="true"><con:settings/><con:testStep type="request" id="6a30933a-e86f-42b0-8573-bf86c24f12fc" name="CalcularTaxa - 01-calcular-taxa-ok"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>AcquirerBinding</con:interface><con:operation>CalcularTaxa</con:operation><con:request name="CalcularTaxa - 01-calcular-taxa-ok" outgoingWss="" incomingWss="" timeout="" sslKeystore="" useWsAddressing="false" useWsReliableMessaging="false" wssPasswordType="" id="c34d84ff-e1f5-4adf-8e00-c2b0737c93cb"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:CalcularTaxaRequest>
+         <acq:valor>1000</acq:valor>
+         <acq:moeda>BRL</acq:moeda>
+         <acq:parcelas>3</acq:parcelas>
+      </acq:CalcularTaxaRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="36ce51cf-fea6-4613-9310-12d9feacaebb" name="SOAP Response"/><con:assertion type="SOAP Fault Assertion" id="bcfd778a-fb7d-408e-ba0c-63068a44cb26" name="Not SOAP Fault"/><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/CalcularTaxa"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="ecb6e322-bc14-46ec-909c-a10c915f3885" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="TestCase 2" searchProperties="true"><con:settings/><con:testStep type="request" id="127d49b6-d1ea-4427-8091-f3059a417bec" name="CalcularTaxa - 02-calcular-taxa-invalida"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>AcquirerBinding</con:interface><con:operation>CalcularTaxa</con:operation><con:request name="CalcularTaxa - 02-calcular-taxa-invalida" outgoingWss="" incomingWss="" timeout="" sslKeystore="" useWsAddressing="false" useWsReliableMessaging="false" wssPasswordType="" id="4a552f5d-e952-4c72-bc4c-117157fc83e3"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:CalcularTaxaRequest>
+         <acq:valor>1000</acq:valor>
+         <acq:moeda>BRL</acq:moeda>
+         <acq:parcelas>99</acq:parcelas>
+      </acq:CalcularTaxaRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="a0322f5e-82a3-4d5e-8184-16cd3273dfa1" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="af9bb09e-fd44-4541-a911-405fa92c226d" name="SOAP Fault"/><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/CalcularTaxa"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="0d50c157-38cd-403b-9c19-97732fc6f9ad" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="TestCase 3" searchProperties="true"><con:settings/><con:testStep type="request" id="5726f525-a16a-4f8d-8c6d-d773364cda33" name="ValidarCartao - 03-validar-cartao-ok"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>AcquirerBinding</con:interface><con:operation>ValidarCartao</con:operation><con:request name="ValidarCartao - 03-validar-cartao-ok" outgoingWss="" incomingWss="" timeout="" sslKeystore="" useWsAddressing="false" useWsReliableMessaging="false" wssPasswordType="" id="637ee2b1-e234-40d1-ae5c-1ea08acd8f75"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ValidarCartaoRequest>
+         <acq:numero>4539 1488 0343 6467</acq:numero>
+      </acq:ValidarCartaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="7ac89645-3ed1-4db3-9b76-e222a979b5ce" name="SOAP Response"/><con:assertion type="SOAP Fault Assertion" id="972104c3-9d88-4669-8c14-ba0ed87c0cca" name="Not SOAP Fault"/><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ValidarCartao"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="b0fbf882-bbf1-417f-9582-9c6e0615daf4" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="TestCase 4" searchProperties="true"><con:settings/><con:testStep type="request" id="916aa764-30f8-48fe-9b6b-67564fbd2795" name="ValidarCartao - 04-validar-cartao-invalido"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>AcquirerBinding</con:interface><con:operation>ValidarCartao</con:operation><con:request name="ValidarCartao - 04-validar-cartao-invalido" outgoingWss="" incomingWss="" timeout="" sslKeystore="" useWsAddressing="false" useWsReliableMessaging="false" wssPasswordType="" id="0b4d641e-8b79-4d8a-bd72-c4cfdf70f29b"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ValidarCartaoRequest>
+         <acq:numero>123</acq:numero>
+      </acq:ValidarCartaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="081fd149-6c4b-4ff7-b558-585a634d82c6" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="1f0d4046-a86b-42b3-8574-8658cfe5fd11" name="SOAP Fault"/><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ValidarCartao"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="4bae1a9b-b151-49fc-954d-2bc2a58a2427" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="TestCase 5" searchProperties="true"><con:settings/><con:testStep type="request" id="d092d5f6-19a6-4f5b-b35b-6a8c0d9e21b1" name="ConsultarTransacao - 05-consultar-transacao-ok"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>AcquirerBinding</con:interface><con:operation>ConsultarTransacao</con:operation><con:request name="ConsultarTransacao - 05-consultar-transacao-ok" outgoingWss="" incomingWss="" timeout="" sslKeystore="" useWsAddressing="false" useWsReliableMessaging="false" wssPasswordType="" id="0c07f40f-e2ba-4233-9c88-b390eac83f9d"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ConsultarTransacaoRequest>
+         <acq:idTransacao>txn_0001</acq:idTransacao>
+      </acq:ConsultarTransacaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="88e6ad64-b44a-4d57-9663-f14bb4d20df9" name="SOAP Response"/><con:assertion type="SOAP Fault Assertion" id="1b0d4953-dccc-449e-bdac-287743921242" name="Not SOAP Fault"/><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="8d318935-02b1-40cc-b1d8-bc4704705b55" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="TestCase 6" searchProperties="true"><con:settings/><con:testStep type="request" id="f3937f75-0239-46b6-99ec-cf3b240d6afa" name="ConsultarTransacao - 06-consultar-transacao-inexistente"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>AcquirerBinding</con:interface><con:operation>ConsultarTransacao</con:operation><con:request name="ConsultarTransacao - 06-consultar-transacao-inexistente" outgoingWss="" incomingWss="" timeout="" sslKeystore="" useWsAddressing="false" useWsReliableMessaging="false" wssPasswordType="" id="2cc9e768-ceac-4111-8eeb-981e87081420"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ConsultarTransacaoRequest>
+         <acq:idTransacao>txn_9999</acq:idTransacao>
+      </acq:ConsultarTransacaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="96b6ea13-aed8-4b14-8a96-38efc0baa0e0" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="2392bb1f-c73c-47cf-8416-55972aea82f1" name="SOAP Fault"/><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:testCase id="a705f97e-b815-49d7-a133-5beb88b3872d" failOnError="true" failTestCaseOnErrors="true" keepSession="false" maxResults="0" name="TestCase 7" searchProperties="true"><con:settings/><con:testStep type="request" id="45c4da45-d665-4987-b641-b069addcbb73" name="ConsultarTransacao - 07-consultar-transacao-falha-servidor"><con:settings/><con:config xsi:type="con:RequestStep" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><con:interface>AcquirerBinding</con:interface><con:operation>ConsultarTransacao</con:operation><con:request name="ConsultarTransacao - 07-consultar-transacao-falha-servidor" outgoingWss="" incomingWss="" timeout="" sslKeystore="" useWsAddressing="false" useWsReliableMessaging="false" wssPasswordType="" id="e812b623-5e7c-49fe-a6f4-634f86e304c7"><con:settings><con:setting id="com.eviware.soapui.impl.wsdl.WsdlRequest@request-headers">&lt;xml-fragment/></con:setting></con:settings><con:encoding>UTF-8</con:encoding><con:endpoint>http://localhost:8083/acquirer</con:endpoint><con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:acq="http://chaosmesh.ifrn.edu.br/acquirer">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <acq:ConsultarTransacaoRequest>
+         <acq:idTransacao>txn_erro</acq:idTransacao>
+      </acq:ConsultarTransacaoRequest>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request><con:assertion type="SOAP Response" id="73f8051a-09a0-4d59-bb92-e270013e9ed3" name="SOAP Response"/><con:assertion type="Not SOAP Fault Assertion" id="1c2b57fb-a679-4983-9350-627bb7804ccb" name="SOAP Fault"/><con:credentials><con:authType>No Authorization</con:authType></con:credentials><con:jmsConfig JMSDeliveryMode="PERSISTENT"/><con:jmsPropertyConfig/><con:wsaConfig mustUnderstand="NONE" version="200508" action="http://chaosmesh.ifrn.edu.br/acquirer/ConsultarTransacao"/><con:wsrmConfig version="1.2"/></con:request></con:config></con:testStep><con:properties/></con:testCase><con:properties/></con:testSuite><con:properties/><con:wssContainer/><con:oAuth2ProfileContainer/><con:oAuth1ProfileContainer/><con:sensitiveInformation/></con:soapui-project>
