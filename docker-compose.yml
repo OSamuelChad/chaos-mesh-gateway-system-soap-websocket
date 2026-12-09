@@ -1,6 +1,22 @@
 name: chaos-mesh-gateway
 
 services:
+  # RabbitMQ com painel de gerenciamento
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # painel: 
+                        # usuário: guest / senha: guest
+    # pq tem um healthcheck aqui? pq o Rabbit não é um serviço próprio do sistema, então não tem um dockefile próprio, tem uma imagem própria
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - mesh-network
+
   service-payment:
     build: ./service-payment
     environment:
@@ -36,12 +52,15 @@ services:
       JWT_SECRET: ${JWT_SECRET:-}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
     ports:
       - "8080:8080"
     depends_on:
       service-payment:
         condition: service_healthy
       service-resilience:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     networks:
       - mesh-network
