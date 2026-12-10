@@ -1,2 +1,2 @@
 zeep>=4.2,<5
-pika
+pika<2

@@ -6,6 +6,8 @@ Uso: python client.py [URL_DO_WSDL]
 import sys
 import os
 import pika
+import json
+import time
 from decimal import Decimal
 
 from lxml import etree
@@ -56,6 +58,8 @@ def demo():
     chamar("CalcularTaxa (parcelas=99, Fault do cliente)", historico, svc.CalcularTaxa, valor=Decimal("1000"), moeda="BRL", parcelas=99)
     chamar("ConsultarTransacao (inexistente, Fault do cliente)", historico, svc.ConsultarTransacao, idTransacao="txn_9999")
     chamar("ConsultarTransacao (txn_erro, Fault do servidor)", historico, svc.ConsultarTransacao, idTransacao="txn_erro")
+
+_soap = None
 
 def soap():
     """Cria o cliente SOAP sob demanda: o WSDL só é baixado quando o service-soap já está no ar."""
