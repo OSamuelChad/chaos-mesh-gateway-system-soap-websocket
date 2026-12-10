@@ -105,6 +105,21 @@ services:
       - mesh-network
     restart: unless-stopped
 
+  soap-client:
+    build: ./soap-client
+    command: ["python", "client.py"]
+    environment:
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - SOAP_WSDL=http://service-soap:8083/acquirer?wsdl
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      service-soap:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - mesh-network
+
 networks:
   mesh-network:
     driver: bridge
