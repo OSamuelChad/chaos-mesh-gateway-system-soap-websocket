@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -120,5 +121,102 @@ func TestResetClosesBreaker(t *testing.T) {
 	st := e.Status()
 	if st.State != StateClosed || st.LastTransition == nil || st.LastTransition.To != StateClosed {
 		t.Fatalf("reset não fechou o breaker: %+v", st)
+	}
+}
+
+// recorder guarda os eventos que o engine tentou publicar, sem broker.
+type recorder struct {
+	mu     sync.Mutex
+	events []recordedEvent
+}
+
+type recordedEvent struct {
+	key  string
+	data map[string]any
+}
+
+func (r *recorder) emit(key string, data map[string]any) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.events = append(r.events, recordedEvent{key, data})
+}
+
+func (r *recorder) keys() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	keys := make([]string, 0, len(r.events))
+	for _, ev := range r.events {
+		keys = append(keys, ev.key)
+	}
+	return keys
+}
+
+func TestPublishesBreakerOpenedAndClosed(t *testing.T) {
+	var healthy atomic.Bool
+	e := newTestEngine(t, func(w http.ResponseWriter, _ *http.Request) {
+		if healthy.Load() {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	rec := &recorder{}
+	e.emit = rec.emit
+
+	// 5 falhas seguidas: CLOSED -> OPEN
+	for i := 0; i < 5; i++ {
+		e.Process(context.Background(), []byte(`{}`))
+	}
+	if got := rec.keys(); len(got) != 1 || got[0] != "breaker.opened" {
+		t.Fatalf("eventos após abrir = %v, want [breaker.opened]", got)
+	}
+	if reason := rec.events[0].data["reason"]; reason != "failure_ratio_exceeded" {
+		t.Fatalf("reason = %v, want failure_ratio_exceeded", reason)
+	}
+
+	// OPEN -> HALF-OPEN não gera evento; HALF-OPEN -> CLOSED gera breaker.closed
+	time.Sleep(250 * time.Millisecond)
+	healthy.Store(true)
+	for i := 0; i < 3; i++ {
+		e.Process(context.Background(), []byte(`{}`))
+	}
+	if e.State() != StateClosed {
+		t.Fatalf("state = %s, want CLOSED", e.State())
+	}
+	got := rec.keys()
+	if len(got) != 2 || got[1] != "breaker.closed" {
+		t.Fatalf("eventos = %v, want [breaker.opened breaker.closed]", got)
+	}
+	if reason := rec.events[1].data["reason"]; reason != "recovered" {
+		t.Fatalf("reason = %v, want recovered", reason)
+	}
+}
+
+func TestResetPublishesBreakerClosed(t *testing.T) {
+	e := newTestEngine(t, func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	})
+	rec := &recorder{}
+	e.emit = rec.emit
+	for i := 0; i < 5; i++ {
+		e.Process(context.Background(), []byte(`{}`))
+	}
+	e.Reset()
+	got := rec.keys()
+	if len(got) != 2 || got[0] != "breaker.opened" || got[1] != "breaker.closed" {
+		t.Fatalf("eventos = %v, want [breaker.opened breaker.closed]", got)
+	}
+	if reason := rec.events[1].data["reason"]; reason != "reset" {
+		t.Fatalf("reason = %v, want reset", reason)
+	}
+}
+
+func TestNoEventWhenResetWhileClosed(t *testing.T) {
+	e := newTestEngine(t, func(w http.ResponseWriter, _ *http.Request) {})
+	rec := &recorder{}
+	e.emit = rec.emit
+	e.Reset()
+	if got := rec.keys(); len(got) != 0 {
+		t.Fatalf("reset com breaker já fechado não deve publicar: %v", got)
 	}
 }

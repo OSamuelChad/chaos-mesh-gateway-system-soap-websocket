@@ -5,8 +5,10 @@ import LoginScreen from './components/LoginScreen.jsx'
 import MeshGraph from './components/MeshGraph.jsx'
 import ResponseViewer from './components/ResponseViewer.jsx'
 import TopBar from './components/TopBar.jsx'
+import { useEventStream } from './hooks/useEventStream.js'
 import { useTopology } from './hooks/useTopology.js'
 import { describeError } from './services/api.js'
+import { toLogEntry } from './services/events.js'
 import { followLink } from './services/hypermedia.js'
 import { useSession } from './services/session.jsx'
 
@@ -33,6 +35,18 @@ function Dashboard({ username, onLogout }) {
     const entry = { id: logId.current, message, tone, time: new Date().toLocaleTimeString('pt-BR') }
     setLog((prev) => [entry, ...prev].slice(0, MAX_LOG_ENTRIES))
   }, [])
+
+  // Eventos do RabbitMQ (via service-realtime). O mesmo eventId pode chegar de novo
+  // (histórico ao reconectar), então entradas repetidas são ignoradas.
+  const addEvent = useCallback((msg) => {
+    const entry = toLogEntry(msg)
+    setLog((prev) => {
+      if (prev.some((e) => e.eventId === entry.eventId)) return prev
+      logId.current += 1
+      return [{ id: logId.current, ...entry }, ...prev].slice(0, MAX_LOG_ENTRIES)
+    })
+  }, [])
+  const { connected: realtimeUp } = useEventStream(addEvent)
 
   // Clique no nó: segue o link "self" que o próprio gateway enviou na topologia.
   const loadDetail = useCallback(async (href) => {
@@ -123,7 +137,13 @@ function Dashboard({ username, onLogout }) {
             <ActionPanel detail={detail} loading={detailLoading} error={detailError} runningRel={runningRel} onAction={handleAction} />
           </div>
           <div className="flex max-h-64 min-h-0 flex-col border-t border-ink-800">
-            <h2 className="px-5 pb-1 pt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-400">Atividade</h2>
+            <h2 className="flex items-center justify-between px-5 pb-1 pt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-400">
+              <span>Atividade</span>
+              <span className="flex items-center gap-1.5 normal-case tracking-normal">
+                <span className={`size-1.5 rounded-full ${realtimeUp ? 'bg-healthy' : 'bg-critical'}`} />
+                {realtimeUp ? 'tempo real' : 'sem tempo real'}
+              </span>
+            </h2>
             <ActivityLog entries={log} />
           </div>
         </aside>

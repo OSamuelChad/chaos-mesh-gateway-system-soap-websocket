@@ -1,0 +1,60 @@
+# Assinantes e publicador da Pessoa 2. Usado junto com o compose principal:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.subscribers.yml up --build
+#
+# Demo (antifraude entra ao vivo, sem mexer no publicador):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.subscribers.yml --profile demo up -d --build service-fraud
+#   docker compose -f docker-compose.yml -f docker-compose.subscribers.yml logs -f service-fraud service-audit
+#
+# Este arquivo só acrescenta/estende serviços: o docker-compose.yml da Pessoa 1 não é editado.
+
+x-rabbitmq-url: &rabbitmq_url amqp://guest:guest@rabbitmq:5672/
+
+services:
+  # Publica breaker.opened / breaker.closed (código de publicação próprio do serviço).
+  service-resilience:
+    environment:
+      RABBITMQ_URL: *rabbitmq_url
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Assina realtime.q (binding "#") e repassa os eventos ao dashboard via WebSocket.
+  service-realtime:
+    environment:
+      RABBITMQ_URL: *rabbitmq_url
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  # Assina audit.q (binding "#") e grava todos os eventos em arquivo ([AUDIT]).
+  service-audit:
+    build: ./service-audit
+    environment:
+      RABBITMQ_URL: *rabbitmq_url
+      AUDIT_FILE: /data/audit.log
+    volumes:
+      - audit-data:/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+  # Assina fraud.q (binding "payment.*") ([FRAUD]). Só sobe com o profile "demo".
+  service-fraud:
+    profiles: ["demo"]
+    build: ./service-fraud
+    environment:
+      RABBITMQ_URL: *rabbitmq_url
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - mesh-network
+    restart: unless-stopped
+
+volumes:
+  audit-data:

@@ -87,11 +87,16 @@
         case 'welcome': myId = m.id; renderPresence(m.online); break
         case 'chat':    addLine('chat', m.text, `${m.from}${m.fromId === myId ? ' (você)' : ''}`, m.ts); break
         case 'alert':   addLine(m.level, m.text, `alerta · ${m.source}`, m.ts); break
+        case 'event':   addEvent(m); break
+        case 'history': (m.events || []).forEach(addEvent); break
         case 'system':  addLine('system', m.text, '', m.ts); renderPresence(m.online); break
         case 'error':   addLine('error', m.text, 'erro', m.ts); break
       }
     }
   }
+
+  // Evento vindo do RabbitMQ: mostra tipo, eventId e hora.
+  function addEvent(m) { addLine(m.level, m.text, `${m.eventType} · ${m.eventId}`, m.ts) }
 
   function setStatus(on) {
     const el = $('status'); el.textContent = on ? 'conectado' : 'desconectado'; el.className = 'badge ' + (on ? 'on' : 'off')

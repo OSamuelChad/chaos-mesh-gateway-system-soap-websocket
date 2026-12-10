@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/sony/gobreaker"
+
+	"service-resilience/messaging"
 )
 
 // Estados expostos pela API.
@@ -90,6 +92,10 @@ type Engine struct {
 	upstreamHits atomic.Uint64
 
 	lastTransition atomic.Pointer[Transition]
+
+	// emit publica um evento no broker. Por padrão usa o RabbitMQ; os testes
+	// trocam por uma função própria. Nunca deve bloquear.
+	emit func(key string, data map[string]any)
 }
 
 // NewEngine cria o engine com um breaker em estado CLOSED.
@@ -97,7 +103,7 @@ func NewEngine(cfg Config, client *http.Client) *Engine {
 	if client == nil {
 		client = &http.Client{Timeout: cfg.RequestTimeout}
 	}
-	e := &Engine{cfg: cfg, client: client}
+	e := &Engine{cfg: cfg, client: client, emit: messaging.PublishAsync}
 	e.cb.Store(e.newBreaker())
 	return e
 }
@@ -129,6 +135,37 @@ func (e *Engine) recordTransition(from, to string) {
 	e.stateChanges.Add(1)
 	e.lastTransition.Store(&Transition{From: from, To: to, At: time.Now().UTC()})
 	log.Printf("circuit breaker: %s -> %s", from, to)
+	e.publishTransition(from, to)
+}
+
+// publishTransition publica breaker.opened (OPEN) e breaker.closed (CLOSED).
+// HALF-OPEN é um estado intermediário e não gera evento no contrato.
+func (e *Engine) publishTransition(from, to string) {
+	var key, reason string
+	switch to {
+	case StateOpen:
+		key = "breaker.opened"
+		reason = "failure_ratio_exceeded"
+	case StateClosed:
+		key = "breaker.closed"
+		reason = "recovered"
+		if from != StateHalfOpen {
+			reason = "reset" // fechado à mão pelo operador (POST /resilience/reset)
+		}
+	default:
+		return
+	}
+	if e.emit == nil {
+		return
+	}
+	e.emit(key, map[string]any{
+		"breaker":               "service-payment",
+		"from":                  from,
+		"to":                    to,
+		"reason":                reason,
+		"failureRatioThreshold": e.cfg.FailureRatio,
+		"openTimeoutSeconds":    e.cfg.OpenTimeout.Seconds(),
+	})
 }
 
 // Process envia a cobrança ao service-payment através do breaker.

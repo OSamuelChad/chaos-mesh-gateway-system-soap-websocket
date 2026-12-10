@@ -6,6 +6,7 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 const { WebSocketServer, WebSocket } = require('ws')
+const { startConsumer } = require('./consumer')
 
 const PORT = Number(process.env.PORT || 8090)
 const GATEWAY_URL = process.env.GATEWAY_URL || 'http://localhost:8080'
@@ -13,6 +14,8 @@ const ADMIN_USERNAME = process.env.ADMIN_USERNAME || 'admin'
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'password'
 const WATCH_INTERVAL_MS = Number(process.env.WATCH_INTERVAL_MS || 2000)
 const BROADCAST_TOKEN = process.env.BROADCAST_TOKEN || '' // vazio = endpoint HTTP /broadcast desativado
+const RABBITMQ_URL = process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5672/'
+const HISTORY_SIZE = 50 // últimos eventos reenviados a quem abre o dashboard depois
 const HEARTBEAT_MS = 15000
 const MAX_TEXT = 500
 const MAX_NAME = 24
@@ -21,6 +24,8 @@ const INDEX_HTML = path.join(__dirname, 'public', 'index.html')
 // DECISÃO 1 — armazenamento: Map<id, {ws, name, ip, connectedAt, isAlive}> em memória.
 // Chave = id gerado no servidor; busca/remoção O(1) e fácil de iterar para o broadcast.
 const clients = new Map()
+const recentEvents = []
+let brokerUp = false
 
 const log = (msg) => console.log(`${new Date().toISOString()} [ws] ${msg}`)
 
@@ -36,7 +41,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (req.method === 'GET' && url.pathname === '/health') {
     res.writeHead(200, { 'Content-Type': 'application/json' })
-    return res.end(JSON.stringify({ service: 'realtime', status: 'UP', clients: clients.size }))
+    return res.end(JSON.stringify({ service: 'realtime', status: 'UP', clients: clients.size, broker: brokerUp ? 'connected' : 'disconnected' }))
   }
   // Mecanismo de envio de atualizações pelo servidor: POST /broadcast {"level":"warn","text":"..."}
   if (req.method === 'POST' && url.pathname === '/broadcast') {
@@ -86,6 +91,7 @@ wss.on('connection', (ws, req) => {
   log(`CONEXÃO ABERTA id=${id} ip=${client.ip} (online: ${clients.size})`)
 
   send(ws, { type: 'welcome', id, name: client.name, online: presence(), ts: Date.now() })
+  send(ws, { type: 'history', events: recentEvents, ts: Date.now() })
   broadcast({ type: 'system', text: `${client.name} entrou`, online: presence(), ts: Date.now() }, id)
 
   ws.on('pong', () => { client.isAlive = true })
@@ -221,7 +227,9 @@ function diffTopology(topo) {
       }
     }
   }
-  if (lastBreaker && lastBreaker !== topo.breaker_state) {
+  // OPEN e CLOSED chegam como eventos breaker.opened / breaker.closed pelo broker;
+  // o watcher só avisa HALF-OPEN, que não tem evento no contrato.
+  if (lastBreaker && lastBreaker !== topo.breaker_state && topo.breaker_state === 'HALF-OPEN') {
     const level = topo.breaker_state === 'OPEN' ? 'critical' : topo.breaker_state === 'HALF-OPEN' ? 'warn' : 'info'
     broadcast({ type: 'alert', level, source: 'mesh-watcher', node: 'resilience',
       text: `Circuit Breaker: ${lastBreaker} → ${topo.breaker_state}`, ts: Date.now() })
@@ -237,6 +245,19 @@ const watcher = setInterval(async () => {
   try { await watchOnce() } finally { watching = false }
 }, WATCH_INTERVAL_MS)
 
+// ---------- Assinante RabbitMQ (realtime.q, binding #) ----------
+// Cada evento publicado na exchange chaos.events vira uma mensagem WebSocket type "event".
+const consumer = startConsumer({
+  url: RABBITMQ_URL,
+  log,
+  onStatus: (up) => { brokerUp = up },
+  onEvent: (msg) => {
+    recentEvents.push(msg)
+    if (recentEvents.length > HISTORY_SIZE) recentEvents.shift()
+    return broadcast(msg)
+  },
+})
+
 // ---------- Ciclo de vida ----------
 server.listen(PORT, () => {
   log(`servidor no ar: http://localhost:${PORT}  |  WebSocket: ws://localhost:${PORT}/ws`)
@@ -246,6 +267,7 @@ server.listen(PORT, () => {
 function shutdown() {
   log('encerrando...')
   clearInterval(heartbeat); clearInterval(watcher)
+  consumer.stop()
   for (const c of clients.values()) c.ws.close(1001, 'servidor encerrando')
   server.close(() => process.exit(0))
   setTimeout(() => process.exit(0), 2000).unref()

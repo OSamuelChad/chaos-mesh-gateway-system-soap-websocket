@@ -14,10 +14,12 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/recover"
 
 	"service-resilience/breaker"
+	"service-resilience/messaging"
 )
 
 func main() {
 	port := getenv("PORT", "8082")
+	messaging.Init() // publica breaker.opened / breaker.closed no RabbitMQ (reconecta sozinho)
 	engine := breaker.NewEngine(breaker.DefaultConfig(getenv("PAYMENT_URL", "http://localhost:8081")), nil)
 
 	app := fiber.New(fiber.Config{

@@ -3,7 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=8090
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-COPY server.js ./
+COPY server.js consumer.js ./
 COPY public/ public/
 USER node
 EXPOSE 8090

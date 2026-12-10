@@ -3,7 +3,15 @@
   "version": "1.0.0",
   "description": "Servidor WebSocket (ws://) que transmite alertas da Chaos Mesh em tempo real",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
-  "dependencies": { "ws": "^8.18.0" }
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.9",
+    "ws": "^8.18.0"
+  }
 }
