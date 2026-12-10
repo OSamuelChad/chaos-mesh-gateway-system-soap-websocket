@@ -32,6 +32,7 @@ import (
 	"api-gateway/handlers"
 	"api-gateway/hateoas"
 	"api-gateway/middleware"
+	"api-gateway/messaging"
 )
 
 const tokenTTL = time.Hour
@@ -67,6 +68,7 @@ func loadConfig() config {
 }
 
 func main() {
+	messaging.Init()
 	cfg := loadConfig()
 
 	tokens, err := middleware.NewTokenIssuer(cfg.jwtSecret, tokenTTL)

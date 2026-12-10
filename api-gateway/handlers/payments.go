@@ -5,8 +5,10 @@ import (
 	"net/http"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/google/uuid"
 
 	"api-gateway/hateoas"
+	"api-gateway/messaging"
 )
 
 // ProcessPayment godoc
@@ -29,8 +31,24 @@ func (h *Handler) ProcessPayment(c *fiber.Ctx) error {
 		return hateoas.Error(c, fiber.StatusBadRequest, "corpo JSON inválido", h.paymentLinks(c))
 	}
 
+	var req struct {
+		Amount   float64 `json:"amount"`
+		Currency string  `json:"currency"`
+		Customer string  `json:"customer"`
+	}
+
+	_ = json.Unmarshal(c.Body(), &req)
+	paymentID := uuid.NewString()
+
 	reply, err := h.up.call(c.UserContext(), http.MethodPost, h.up.resilienceURL+"/resilience/process", c.Body())
 	if err != nil {
+		messaging.Publish("payment.failed", map[string]any{
+			"paymentId": paymentID,
+			"amount":    req.Amount,
+			"currency":  req.Currency,
+			"customer":  req.Customer,
+			"reason":    err.Error(),
+		})
 		return upstreamFailure(c, "resilience service", err, h.paymentLinks(c))
 	}
 
@@ -41,6 +59,21 @@ func (h *Handler) ProcessPayment(c *fiber.Ctx) error {
 	fallback, _ := result["fallback"].(bool)
 	if reply.retryAfter != "" {
 		c.Set(fiber.HeaderRetryAfter, reply.retryAfter)
+	}
+
+	event := map[string]any{
+		"paymentId":  paymentID,
+		"amount":     req.Amount,
+		"currency":   req.Currency,
+		"customer":   req.Customer,
+		"statusCode": reply.status,
+	}
+	if reply.status >= 200 && reply.status < 300 {
+		messaging.Publish("payment.approved", event)
+	} else {
+		event["fallback"] = fallback
+		event["reason"] = "pagamento não concluído"
+		messaging.Publish("payment.failed", event)
 	}
 
 	return c.Status(reply.status).JSON(PaymentResult{

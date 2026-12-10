@@ -6,6 +6,7 @@ import (
 	"github.com/gofiber/fiber/v2"
 
 	"api-gateway/hateoas"
+	"api-gateway/messaging"
 )
 
 const (
@@ -32,7 +33,15 @@ func (h *Handler) SetLatency(c *fiber.Ctx) error {
 	if err := c.BodyParser(&req); err != nil || req.LatencyMs == nil || *req.LatencyMs < 0 || *req.LatencyMs > maxLatencyMs {
 		return hateoas.Error(c, fiber.StatusBadRequest, `esperado {"latency_ms": <0-10000>}`, h.paymentLinks(c))
 	}
-	return h.paymentChaos(c, "/chaos/latency", map[string]int64{"latency_ms": *req.LatencyMs})
+	latency := *req.LatencyMs
+	return h.paymentChaos(c, "/chaos/latency", map[string]int64{"latency_ms": latency}, func() {
+		messaging.Publish("chaos.injected", map[string]any{
+			"mode":   "latency",
+			"target": "payment-service",
+			"value":  latency,
+			"unit":   "ms",
+		})
+	})
 }
 
 // SetFaults godoc
@@ -54,7 +63,15 @@ func (h *Handler) SetFaults(c *fiber.Ctx) error {
 	if err := c.BodyParser(&req); err != nil || req.Rate == nil || *req.Rate < 0 || *req.Rate > maxFaultRate {
 		return hateoas.Error(c, fiber.StatusBadRequest, `esperado {"rate": <0-100>}`, h.paymentLinks(c))
 	}
-	return h.paymentChaos(c, "/chaos/faults", map[string]int64{"rate": *req.Rate})
+	rate := *req.Rate
+	return h.paymentChaos(c, "/chaos/faults", map[string]int64{"rate": rate}, func() {
+		messaging.Publish("chaos.injected", map[string]any{
+			"mode":   "faults",
+			"target": "payment-service",
+			"value":  rate,
+			"unit":   "%",
+		})
+	})
 }
 
 // Heal godoc
@@ -68,7 +85,7 @@ func (h *Handler) SetFaults(c *fiber.Ctx) error {
 //	@Failure	502	{object}	hateoas.ErrorResponse
 //	@Router		/api/v1/services/payment/chaos/reset [post]
 func (h *Handler) Heal(c *fiber.Ctx) error {
-	return h.paymentChaos(c, "/chaos/reset", nil)
+	return h.paymentChaos(c, "/chaos/reset", nil, nil)
 }
 
 // ResetBreaker godoc
@@ -88,12 +105,15 @@ func (h *Handler) ResetBreaker(c *fiber.Ctx) error {
 	return c.JSON(h.resilienceNode(c))
 }
 
-func (h *Handler) paymentChaos(c *fiber.Ctx, path string, body interface{}) error {
+func (h *Handler) paymentChaos(c *fiber.Ctx, path string, body interface{}, onSuccess func()) error {
 	if body == nil {
 		body = struct{}{}
 	}
 	if err := h.up.callJSON(c.UserContext(), http.MethodPost, h.up.paymentURL+path, body, nil); err != nil {
 		return upstreamFailure(c, "payment service", err, h.paymentLinks(c))
+	}
+	if onSuccess != nil {
+		onSuccess()
 	}
 	return c.JSON(h.paymentNode(c))
 }
